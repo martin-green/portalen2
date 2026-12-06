@@ -70,7 +70,7 @@
 		g.fill();
 		// Clearings
 		const clear = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, z, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); };
-		clear(W.bastu.x + 1, W.bastu.z, 7.5, 'rgba(120,108,76,0.8)');
+		clear(W.bastu.x, W.bastu.z - 1, 7.5, 'rgba(120,108,76,0.8)');
 		clear(124, 49, 4.8, 'rgba(155,142,112,0.95)');
 		clear(W.chopBlock.x, W.chopBlock.z, 3.4, 'rgba(150,120,80,0.85)');
 		clear(W.flag.x, W.flag.z, 1.5, 'rgba(160,160,150,1)');
@@ -90,6 +90,41 @@
 			g.fillStyle = rnd() < 0.5 ? 'rgba(80,70,55,0.4)' : 'rgba(205,195,170,0.4)';
 			g.fillRect(p.x + nx * off, p.z + nz * off, 0.22, 0.22);
 		}
+		// Car park and turning place outside the portal, the island in it and the forest track down to the sauna.
+		const P = W.parking;
+		strokePath(g, P.track, 3.9, 'rgba(96,84,62,0.9)');
+		strokePath(g, P.track, 2.9, '#8a7a5e');
+		const track = new PG.Path(P.track);
+		for (let i = 0; i < 900; i++) {
+			const q = track.at(rnd() * track.length);
+			const off = (rnd() - 0.5) * 3.2;
+			g.fillStyle = ['rgba(120,78,46,0.55)', 'rgba(70,58,40,0.45)', 'rgba(150,120,80,0.4)'][i % 3];
+			g.fillRect(q.x - Math.sin(q.heading) * off, q.z + Math.cos(q.heading) * off, 0.3, 0.22);
+		}
+		polyPath(g, P.area); g.closePath();
+		g.fillStyle = '#a0937a';
+		g.fill();
+		g.lineWidth = 0.9;
+		g.strokeStyle = 'rgba(104,94,74,0.85)';
+		g.stroke();
+		for (let i = 0; i < 5000; i++) {
+			const x = 146 + rnd() * 34, z = 130 + rnd() * 32;
+			if (!PG.pointInPoly(x, z, P.area)) continue;
+			g.fillStyle = rnd() < 0.5 ? 'rgba(80,70,55,0.4)' : rnd() < 0.8 ? 'rgba(205,195,170,0.4)' : 'rgba(125,85,50,0.5)';
+			g.fillRect(x, z, 0.22, 0.22);
+		}
+		polyPath(g, P.island); g.closePath();
+		g.fillStyle = '#56653a';
+		g.fill();
+		g.lineWidth = 0.5;
+		g.strokeStyle = 'rgba(90,80,60,0.9)';
+		g.stroke();
+		for (let i = 0; i < 500; i++) {
+			const x = 163 + rnd() * 6, z = 136 + rnd() * 17;
+			if (!PG.pointInPoly(x, z, P.island)) continue;
+			g.fillStyle = ['rgba(130,90,50,0.6)', 'rgba(150,140,110,0.5)', 'rgba(70,95,45,0.6)'][i % 3];
+			g.fillRect(x, z, 0.3, 0.25);
+		}
 		// Grass strip in the middle of the inner gravel road
 		strokePath(g, W.roadInner.slice(2, 8), 0.5, 'rgba(95,125,60,0.6)');
 		for (const p of W.footpaths) {
@@ -97,7 +132,7 @@
 			strokePath(g, p, 1.1, 'rgba(150,132,98,0.7)');
 		}
 		g.fillStyle = '#8d8d86';
-		g.fillRect(W.bins.x - 1.2, W.bins.z - 2.4, 2.4, 4.8);
+		g.fillRect(W.bins.x - 2.4, W.bins.z - 1.0, 4.8, 2.0);
 	}
 
 	// ---------- Grass ----------
@@ -117,7 +152,7 @@
 				const k = j * gw + i;
 				const x = gx0 + (i + 0.5) * GC, z = gz0 + (j + 0.5) * GC;
 				seed[k] = rnd();
-				const ok = W.inLawn(x, z) && W.roadDist(x, z) > 2.6 && !W.inBuilding(x, z, 0.4) && !W.inStructure(x, z, 0.4) &&
+				const ok = W.inLawn(x, z) && W.roadDist(x, z) > 2.6 && !W.inBuilding(x, z, 0.4) && !W.inStructure(x, z, 0.4) && !W.onPaving(x, z, 0.3) &&
 					Math.hypot(x - W.flag.x, z - W.flag.z) > 1.2 && Math.hypot(x - W.brunn.x, z - W.brunn.z) > 3 &&
 					!W.footpaths.some((p) => PG.distToPolyline(x, z, p) < 1.2);
 				mask[k] = ok ? 1 : 0;
@@ -150,6 +185,8 @@
 		for (const b of W.buildings) for (const r of b.rects) g.fillRect(r.x0 - 0.2, r.z0 - 0.2, r.x1 - r.x0 + 0.4, r.z1 - r.z0 + 0.4);
 		g.fillRect(W.dass.x - W.dass.w / 2, W.dass.z - W.dass.d / 2, W.dass.w, W.dass.d);
 		g.fillRect(W.vedbod.x - W.vedbod.w / 2, W.vedbod.z - W.vedbod.d / 2, W.vedbod.w, W.vedbod.d);
+		for (const r of W.pavings) g.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+		g.beginPath(); g.ellipse(W.solur.x, W.solur.z, W.solur.w / 2, W.solur.d / 2, W.solur.rot, 0, Math.PI * 2); g.fill();
 		g.beginPath(); g.arc(W.flag.x, W.flag.z, 1.3, 0, Math.PI * 2); g.fill();
 		g.beginPath(); g.arc(W.brunn.x, W.brunn.z, 3.3, 0, Math.PI * 2); g.fill();
 		g.globalCompositeOperation = 'source-over';

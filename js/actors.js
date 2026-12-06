@@ -199,6 +199,16 @@ class Worker extends Person {
 PG.Worker = Worker;
 
 // ---------- Scouter ----------
+// Evening dip: out of the porch towards the lake and down the path to the beach.
+function bathRoute() {
+	const B = W.bastu;
+	return [[B.porch.x, B.porch.z], [B.x + B.w / 2 + 1.7, B.porch.z], W.footpaths[1][2]];
+}
+// How far under the surface someone standing here is: deeper the further out from the shore.
+function bathDepth(x, z) {
+	return W.inLake(x, z) ? -Math.min(1.05, W.waterDist(x, z) * 0.4) : 0;
+}
+
 const SCARVES = [[250, 200, 40], [30, 90, 170], [200, 40, 40], [40, 140, 70], [240, 130, 30]];
 class Scout extends Person {
 	constructor(i) {
@@ -237,14 +247,14 @@ class Scout extends Person {
 				this.moving = false;
 				this.act = this.blue ? 'shiver' : this.act;
 				if (this.blue && Math.random() < dt * 2) P.add('cold', this.x, this.z, this.H, { up: 0.5, size: 0.12 });
-				if (hour >= 20.7 && hour < 21.6 && !this.bathed) { this.act = null; this.state = 'toBastu'; this.goTo(W.bastu.x + W.bastu.w / 2 + 2.6, W.bastu.z + PG.rand(-2.2, 2.2)); break; }
+				if (hour >= 20.7 && hour < 21.6 && !this.bathed) { this.act = null; this.state = 'toBastu'; this.goTo(W.bastu.x + PG.rand(-1.6, 2.4), W.bastu.z - W.bastu.d / 2 - PG.rand(1.6, 2.8)); break; }
 				if (hour >= 22.2 || hour < 6) { this.act = null; this.state = 'toBed'; this.goTo(door.x, door.z); break; }
 				if (this.timer <= 0) {
 					this.act = null;
 					this.state = 'walk';
 					let tx, tz;
 					const r = Math.random();
-					if (r < 0.12) { tx = W.dass.door.x - 0.6; tz = W.dass.door.z + PG.rand(-2.5, 2.5); this.toDass = true; }
+					if (r < 0.12) { [tx, tz] = W.dassSpot(0.6, PG.rand(-1.6, 1.6)); this.toDass = true; }
 					else if (r < 0.3) { const d = W.doorOf(W.building(PG.choice(W.sleepHouses))); tx = d.x; tz = d.z; }
 					else {
 						for (let k = 0; k < 20; k++) {
@@ -280,22 +290,26 @@ class Scout extends Person {
 				this.hidden = true;
 				if (this.timer <= 0) {
 					this.hidden = false;
-					this.x = W.bastu.x + W.bastu.w / 2 + 0.8; this.z = W.bastu.z + 0.3;
-					this.state = 'toJetty';
-					this.path = new PG.Path([[this.x, this.z], [W.jetty.x0, W.jetty.z + PG.rand(-0.5, 0.5)], [W.jetty.x1 - 0.5, W.jetty.z + PG.rand(-0.6, 0.6)]]);
+					this.x = W.bastu.porch.x; this.z = W.bastu.porch.z;
+					this.state = 'toBeach';
+					const b = W.bastu.beach;
+					this.path = new PG.Path(bathRoute().concat([[b.x, b.z + PG.rand(-0.8, 0.8)]]));
 					this.s = 0;
-					this.speed = 3.5;
+					this.speed = 3.2;
 				}
 				break;
-			case 'toJetty':
-				this.h0 = this.x > W.jetty.x0 ? 0.5 : 0;
-				if (this.walk(dt)) { this.state = 'jump'; this.jt = 0; this.jx = this.x; this.heading = 0; }
+			case 'toBeach':
+				if (this.walk(dt)) {
+					// Wade out from the beach until it is deep enough to swim.
+					this.state = 'wade';
+					this.path = new PG.Path([[this.x, this.z], [W.bastu.swim.x + PG.rand(-0.5, 0.8), W.bastu.swim.z + PG.rand(-1.6, 1.6)]]);
+					this.s = 0;
+					this.speed = 1.3;
+				}
 				break;
-			case 'jump':
-				this.jt += dt;
-				this.x = this.jx + this.jt * 2.5;
-				this.h0 = 0.5 + Math.sin(Math.min(1, this.jt / 0.7) * Math.PI) * 1.4 - this.jt * 0.6;
-				if (this.jt > 0.75) {
+			case 'wade':
+				this.h0 = bathDepth(this.x, this.z);
+				if (this.walk(dt)) {
 					this.state = 'swim'; this.timer = 3 + Math.random() * 4; this.h0 = -1.0;
 					P.burst('splash', this.x, this.z, 0, 16, { up: 4, spread: 3, size: 0.1 });
 					P.add('ripple', this.x, this.z, 0.08, { vx: 0, vz: 0, vh: 0, size: 0.4 });
@@ -308,18 +322,28 @@ class Scout extends Person {
 				this.x += Math.sin(this.t * 0.7) * dt * 0.5;
 				if (Math.random() < dt * 0.8) P.add('ripple', this.x, this.z, 0.08, { vx: 0, vz: 0, vh: 0, size: 0.35 });
 				if (this.timer <= 0) {
-					this.act = null; this.h0 = 0.5; this.x = W.jetty.x1 - 0.3; this.speed = 2;
-					if (hour > 21.9) { this.state = 'toBed'; this.h0 = 0; this.goTo(door.x, door.z); }
+					this.act = null; this.speed = 1.6;
+					this.state = 'ashore';
+					this.path = new PG.Path([[this.x, this.z], [W.bastu.beach.x, W.bastu.beach.z + PG.rand(-0.8, 0.8)]]);
+					this.s = 0;
+				}
+				break;
+			case 'ashore':
+				this.h0 = bathDepth(this.x, this.z);
+				if (this.walk(dt)) {
+					this.h0 = 0;
+					if (hour > 21.9) { this.state = 'toBed'; this.goTo(door.x, door.z); }
 					else {
+						// Back up to the sauna for another round.
 						this.state = 'toBastu2';
-						this.path = new PG.Path([[this.x, this.z], [W.jetty.x0, W.jetty.z], [W.bastu.x + W.bastu.w / 2 + 0.8, W.bastu.z + 0.3]]);
+						this.path = new PG.Path([[this.x, this.z]].concat(bathRoute().reverse()));
 						this.s = 0;
+						this.speed = 2;
 					}
 				}
 				break;
 			case 'toBastu2':
-				this.h0 = this.x > W.jetty.x0 ? 0.5 : 0;
-				if (this.walk(dt)) { this.h0 = 0; this.state = 'inBastu'; this.hidden = true; this.timer = 5 + Math.random() * 6; }
+				if (this.walk(dt)) { this.state = 'inBastu'; this.hidden = true; this.timer = 5 + Math.random() * 6; }
 				break;
 			case 'toBed':
 				this.speed = 2;
@@ -608,10 +632,14 @@ class Vehicle {
 			G.binLift = Math.sin(Math.min(1, this.timer / 4.5) * Math.PI);
 			if (Pt.passable()) { G.binLift = 0; this.intrude(G); return; }
 			if (this.timer > 4.5) {
+				// Turn by driving round the island in the car park and back out to the road.
 				G.binLift = 0;
-				this.state = 'turning';
-				this.turn = { t: 0, dur: 2.6, h0: this.heading, h: this.heading };
-				this.turnDone = () => { this.state = 'leave'; this.served = true; };
+				this.state = 'leave';
+				this.served = true;
+				const q = this.path.at(this.s);
+				this.path = PG.Vehicles.loopFrom(q.x, q.z);
+				this.s = 0;
+				this.v = 0;
 			}
 		} else if (this.state === 'joy') {
 			const exitDist = this.exitS - this.front();
@@ -687,10 +715,27 @@ V.init = function () {
 	V.pathJoy = new PG.Path(W.roadOuter.concat(joy, back));
 	V.joyExitS = V.gateS + new PG.Path(W.joyride).length;
 };
+// Path round the island in the car park (W.parking.loop), from where a vehicle stands at the gate, as a smooth curve.
+V.loopFrom = function (x, z) {
+	const pts = [[x, z]].concat(W.parking.loop);
+	const out = [];
+	for (let i = 0; i < pts.length - 1; i++) {
+		const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+		const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 1.2));
+		for (let k = 0; k < n; k++) {
+			const t = k / n, t2 = t * t, t3 = t2 * t;
+			const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+			out.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]);
+		}
+	}
+	out.push(pts[pts.length - 1]);
+	return new PG.Path(out);
+};
 V.outsideAtGate = function (me) {
 	for (const v of PG.state.vehicles) {
 		if (v === me || v.dead || v.kind !== 'sop') continue;
-		if ((v.state === 'in' || v.state === 'empty' || v.state === 'turning') && Math.hypot(v.x - W.portal.x, v.z - W.portal.z) < 22) return true;
+		const d = Math.hypot(v.x - W.portal.x, v.z - W.portal.z);
+		if (((v.state === 'in' || v.state === 'empty') && d < 22) || (v.state === 'leave' && d < 9)) return true;
 	}
 	return false;
 };

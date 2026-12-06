@@ -23,19 +23,21 @@ Skala: 10 px i satellitbilden = 1 m. Världskoordinater i meter: x = österut, z
 | Portalen (vit oval) | 1545, 1319 | 154.5, 132 | markerad |
 | Trekammarbrunnen (röd cirkel) | 1355, 525 | 135.5, 52.5 | markerad |
 | Flaggstången (blå cirkel) | 1680, 690 | 168, 69 | markerad |
-| Bastun (orange cirkel) | 2145, 1160 | 207, 116 (grått plåttak, nock öst–väst, satellitbild 3 och 4) | markerad |
+| Bastun (orange cirkel) | 2145, 1160 | 207, 116 (6 × 4,2 m, långsidan nord–syd, pulpettak som faller mot sjön i öster, täckt uteplats med dörrarna i nordöstra hörnet, öppen mot sjön; ingen brygga, stenar och en liten sandstrand vid 224, 116,6) | markerad + satellitbild 3 och 4 + foton |
 | Ved (vedboden, blå oval, långt vitt tak) | 1250–1300, 150–285 | 127, 21.5 | markerad + karta |
-| Verktygsboden | 1263–1374, 330–433 | 132, 38 | karta |
+| Verktygsboden | 1263–1374, 330–433 | 132.5, 38.6 (8,2 × 5,6 m, nock öst–väst, dörr på östra gaveln) | karta + satellitbild 4 + foton |
 | Ladan (sugbilen parkerar väster om den) | 1280–1490, 530–660 | 139, 59 | karta |
 | Lillstugan | 1650–1790, 385–490 | 172, 48.5 | karta |
 | Storstugan | – | 165.2, 100 (huvudkropp öst–väst, tvärgavel i nordväst, tillbyggnad i söder) | satellitbild 4 |
 | Garaget | 1378–1472, 1200–1305 | 142.8, 125.2 (nock nord–syd, vridet ca 10°, portar mot öster) | karta + satellitbild 1 och 4 |
 | Stenmurar (norr om garaget) | 1024–1460, 1092–1180 | väster om vägen 102–146, 110–119; öster om vägen 151.6–159.5, 108.7 | satellitbild 1 |
 | Byggnaden med gult tak söder om garaget | – | tillfällig container, finns inte med i spelet | svar |
+| Garageboden (svart tak, mellan garaget och stenmuren) | – | finns inte, borttagen ur spelet | svar |
 | Boktjärn | – | väster om kartan, östra stranden x ≈ −5 | hsandkarta.png (0,3 m/px, Ladan som fixpunkt) |
-| Kanotförrådet | 2145–2260, 540–700 | 220, 62 | svar |
+| Kanotförrådet | 2145–2260, 540–700 | 220, 62 (nock nord–syd, portar mot öster, öppet skjul i norra änden) | svar + foton |
 | Soptunnorna (sydost om portalen) | – | 160, 136.5 | svar |
-| Utedasset (rosa cirkel i satellitbild2) | 1436–1512, 353–429 | 149.7, 37.75 (dassbyggnaden, dörrar mot väster) | markerad |
+| Utedasset (rosa cirkel i satellitbild2) | 1436–1512, 353–429 | 150.5, 38 (4 × 5 m, nock nord–syd, två dassdörrar på norra gaveln) | markerad + satellitbild 4 + foton |
+| Soluret (armillarsolur på ett flyttblock) | – | 155.6, 79.3 | satellitbild 4 + foton |
 | Stora Härsjön | öster | strandlinje x ≈ 220–285 | tolkad |
 
 ## Spelmekanik
@@ -51,7 +53,8 @@ Skala: 10 px i satellitbilden = 1 m. Världskoordinater i meter: x = österut, z
   - Om portalen är öppen kör den in på gräsmattan och lämnar hjulspår. Du förlorar ett liv.
   - Om du öppnar portalen medan den tömmer kör den också in.
 - Fordonen köar. Sugbilen väntar innanför om sopbilen står vid grinden.
-- Du kan **ringa sugbilen** när brunnen börjar bli full. Den kommer efter 1–2 speltimmar.
+- Sugbilen kommer själv bara när brunnen är över 75 % (dagtid 07:00–20:30), efter en kort stund.
+- Du kan **ringa sugbilen** tidigare. Den kommer efter 1–2 speltimmar.
 
 ### Sysslor på lägergården
 | Syssla | Mekanik | Misslyckande |
@@ -65,10 +68,10 @@ Skala: 10 px i satellitbilden = 1 m. Världskoordinater i meter: x = österut, z
 
 ### Fordonstrafik
 - Bara ett fordon i taget på vägen. Nästa kommer tidigast 6 s efter att det förra lämnat kartan, så att man hinner stänga portalen efter sugbilen.
-- Dagens schema körs i tidsordning. Ett besök som blivit mer än 1,5 timme försenat stryks.
+- Dagens schema innehåller bara sopbilar och körs i tidsordning. Ett besök som blivit mer än 1,5 timme försenat stryks.
 
 ### Detaljvy för husen
-- Klicka på ett hus (även bastun, vedboden och dasset) för att få en panel med beskrivning, planskiss, mått och läget just nu. Kameran flyger dit och kretsar runt huset. Spelet pausas så länge panelen är öppen.
+- Klicka på ett hus (även bastun, vedboden, dasset och soluret) för att få en panel med beskrivning, planskiss, mått och läget just nu. Kameran flyger dit och kretsar runt huset. Spelet pausas så länge panelen är öppen.
 - Texterna står i `js/world.js` (`info` på varje hus) och kan redigeras där.
 
 ### Resurser och strategi
@@ -83,7 +86,7 @@ Skala: 10 px i satellitbilden = 1 m. Världskoordinater i meter: x = österut, z
 
 ## Grafik (Three.js)
 - Perspektivkamera som kan panoreras, roteras, lutas och zoomas (mus, hjul, tangentbord, touch med nyp/vrid).
-- Low-poly-hus byggda i kod, med fönster, dörrar och knutar. Fönstren lyser på kvällen.
+- Low-poly-hus byggda i kod, med fönster, dörrar, knutar och vita vindskivor. Fönstren lyser på kvällen. Utseendet följer fotona i `references/<hus>/` (Ladan, Lillstugan, Storstugan, Kanothuset, Verktygsboden, Toalett och Solur).
 - Solen rör sig över himlen. Skuggkartan följer kameran, och flaggstångens skugga pekar norrut mitt på dagen.
 - Instansierad granskog (cirka 2 000 träd på kartan och 3 700 i fjärran), björkar och tallar.
 - Gräsmattan är en dynamisk textur med klippta ränder. Långt gräs visas som 3D-tuvor.
@@ -110,7 +113,7 @@ Nya syntljud via WebAudio: tutor, krasch, pump, prutt, yxhugg, motor, startförs
 ## Faser
 - [x] 0. Analys av original och kartor, plan
 - [x] 1. Motor: Three.js-scen, kamera, ljus, mark, sjö, skog
-- [x] 2. Karta: hus, väg, sjö, portal, flaggstång, brunn, dass, vedbod, bastu, brygga
+- [x] 2. Karta: hus, väg, sjö, portal, flaggstång, brunn, dass, vedbod, bastu, badstrand
 - [x] 3. Kärnspel: portal, sugbil, sopbil, liv, poäng, game over-översvämning
 - [x] 4. Sysslor: brunn, dass, flagga, ved, bastu, gräs och klippare, funktionärer med vägfinning
 - [x] 5. Dygn, stämning, scouter (kvällsdopp), svårighet per dag

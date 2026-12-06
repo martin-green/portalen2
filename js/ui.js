@@ -270,7 +270,12 @@ const fmtM = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 
 // Footprint parts in house-local meters: [{x0, z0, x1, z1, ridge}]
 function houseParts(ref) {
-	if (ref.parts) return ref.parts.map((p) => ({ x0: p.dx - p.w / 2, x1: p.dx + p.w / 2, z0: p.dz - p.d / 2, z1: p.dz + p.d / 2, ridge: p.shed ? null : p.ridge }));
+	if (ref.parts) {
+		const parts = ref.parts.map((p) => ({ x0: p.dx - p.w / 2, x1: p.dx + p.w / 2, z0: p.dz - p.d / 2, z1: p.dz + p.d / 2, ridge: p.shed || ref.oneRoof ? null : p.ridge || ref.ridge }));
+		// One roof over all parts: draw its ridge over the whole footprint.
+		if (ref.oneRoof) parts.push({ x0: Math.min(...parts.map((p) => p.x0)), x1: Math.max(...parts.map((p) => p.x1)), z0: Math.min(...parts.map((p) => p.z0)), z1: Math.max(...parts.map((p) => p.z1)), ridge: ref.ridge, roofOnly: true });
+		return parts;
+	}
 	const w = ref.size ? ref.size[0] : ref.w, d = ref.size ? ref.size[1] : ref.d;
 	return [{ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, ridge: ref.ridge || null }];
 }
@@ -279,7 +284,8 @@ function footprint(parts) {
 	// Union area by sampling (parts may overlap).
 	let n = 0;
 	const s = 0.1;
-	for (let x = b.x0 + s / 2; x < b.x1; x += s) for (let z = b.z0 + s / 2; z < b.z1; z += s) if (parts.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) n++;
+	const walls = parts.filter((p) => !p.roofOnly);
+	for (let x = b.x0 + s / 2; x < b.x1; x += s) for (let z = b.z0 + s / 2; z < b.z1; z += s) if (walls.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) n++;
 	return { ...b, area: n * s * s };
 }
 function drawPlan(svg, parts, fp, rot) {
@@ -288,7 +294,7 @@ function drawPlan(svg, parts, fp, rot) {
 	const k = Math.min((W0 - 2 * pad) / span, (H0 - 2 * pad) / span);
 	const cx = (fp.x0 + fp.x1) / 2, cz = (fp.z0 + fp.z1) / 2;
 	let g = `<g transform="translate(${W0 / 2} ${H0 / 2}) rotate(${((rot || 0) * 180) / Math.PI}) scale(${k}) translate(${-cx} ${-cz})">`;
-	for (const p of parts) g += `<rect class="wall" x="${p.x0}" y="${p.z0}" width="${p.x1 - p.x0}" height="${p.z1 - p.z0}" vector-effect="non-scaling-stroke"/>`;
+	for (const p of parts) if (!p.roofOnly) g += `<rect class="wall" x="${p.x0}" y="${p.z0}" width="${p.x1 - p.x0}" height="${p.z1 - p.z0}" vector-effect="non-scaling-stroke"/>`;
 	for (const p of parts) {
 		if (p.ridge === 'x') g += `<line class="ridge" x1="${p.x0}" y1="${(p.z0 + p.z1) / 2}" x2="${p.x1}" y2="${(p.z0 + p.z1) / 2}" vector-effect="non-scaling-stroke"/>`;
 		if (p.ridge === 'z') g += `<line class="ridge" x1="${(p.x0 + p.x1) / 2}" y1="${p.z0}" x2="${(p.x0 + p.x1) / 2}" y2="${p.z1}" vector-effect="non-scaling-stroke"/>`;
@@ -326,6 +332,9 @@ function houseLive(ref) {
 		acts.push(['Töm dasset', 'dass']);
 	} else if (ref.id === 'ladan') {
 		rows.push(['Trekammarbrunnen', `${Math.round(S.brunn)} % full`]);
+	} else if (ref.id === 'solur') {
+		// The sun is due south at 13 (summer time), so the sundial is an hour behind the clock.
+		rows.push(['Soluret visar', PG.Light.alt > 0.02 ? `ca ${PG.fmtTime((((S.time - 1) % 24) + 24) % 24)} (soltid)` : 'ingenting, solen är nere']);
 	}
 	return { rows, acts };
 }
@@ -339,7 +348,7 @@ function renderHouse() {
 	$('houseInfo').textContent = ref.info || '';
 	drawPlan($('housePlan'), parts, fp, ref.rot);
 	const live = houseLive(ref);
-	const rows = [['Yttermått', `${fmtM(fp.x1 - fp.x0)} × ${fmtM(fp.z1 - fp.z0)} m`], ['Byggnadsyta', `ca ${Math.round(fp.area)} m²`], ['Nockhöjd', `ca ${fmtM(ref.hr || ref.height)} m`]].concat(live.rows);
+	const rows = [['Yttermått', `${fmtM(fp.x1 - fp.x0)} × ${fmtM(fp.z1 - fp.z0)} m`], ['Byggnadsyta', `ca ${Math.round(fp.area)} m²`], [ref.ridge || ref.hr ? 'Nockhöjd' : 'Höjd', `ca ${fmtM(ref.hr || ref.height)} m`]].concat(live.rows);
 	const dl = $('houseFacts');
 	dl.innerHTML = '';
 	for (const [k, v] of rows) {

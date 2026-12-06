@@ -73,13 +73,15 @@ Game.newGame = function () {
 	S.grass = PG.Ground.stats();
 	Gfx.cam.goal.pitch = 0.85;
 	Gfx.cam.focus(W.portal.x - 6, W.portal.z - 14, 110);
-	Game.toast('Dag 1 på Härsjösand. Sugbilen kommer snart – var redo vid portalen!', 'info', 'portal');
+	Game.toast('Dag 1 på Härsjösand. Sugbilen kommer när brunnen är över 75 % – var redo vid portalen!', 'info', 'portal');
 };
+
+const SUG_AUTO = 75;
 
 function scheduleDay(day) {
 	const S = PG.state;
 	const list = [];
-	const nS = 3 + Math.floor((day - 1) * 0.7), nP = 2 + Math.floor((day - 1) * 0.9);
+	const nP = 2 + Math.floor((day - 1) * 0.9);
 	const add = (kind, n) => {
 		for (let i = 0; i < n; i++) {
 			let t = 0;
@@ -91,14 +93,9 @@ function scheduleDay(day) {
 		}
 	};
 	if (day === 1) {
-		list.push({ t: 7.35, kind: 'sug' }, { t: 9.3, kind: 'sop' });
-		add('sug', nS - 1);
+		list.push({ t: 9.3, kind: 'sop' });
 		add('sop', nP - 1);
-	} else {
-		add('sug', nS);
-		add('sop', nP);
-		for (const e of list.slice()) if (e.kind === 'sug' && Math.random() < 0.5) list.push({ t: e.t + PG.rand(0.12, 0.3), kind: 'sop' });
-	}
+	} else add('sop', nP);
 	const base = (day - 1) * 24;
 	S.schedule = list.map((e) => ({ t: base + e.t, kind: e.kind, done: false })).sort((a, b) => a.t - b.t);
 }
@@ -222,7 +219,7 @@ Game.order = function (kind) {
 			w.assign({
 				kind: 'dass', label: 'Tömmer dasset',
 				steps: [
-					{ go: [D.door.x - 0.6, D.door.z] },
+					{ go: W.dassSpot(0.6) },
 					{ work: 1.6, act: 'pull', face: [D.x, D.z], done: (w) => { amount = S.dass; S.dass = 0; w.carry = 'tunna'; P.burst('fly', D.door.x, D.door.z, 1.2, 6, { life: 2 }); } },
 					{ go: [W.brunn.x + 3.9, W.brunn.z + 0.3] },
 					{
@@ -286,7 +283,7 @@ Game.order = function (kind) {
 					{ go: fetch },
 					{ work: 1.5, act: 'pull', face: [V.x, V.z], done: (w) => { load = Math.min(6, Math.floor(S.ved)); S.ved -= load; w.carry = 'karra'; } },
 					{
-						go: [B.x - B.w / 2 - 1.9, B.z + 0.4], cart: true,
+						go: [B.x - B.w / 2 - 1.7, B.z + 0.6], cart: true,
 						onStuck: () => {
 							Game.toast('Skottkärran fastnade i det långa gräset! Klipp gräsmattan först.', 'bad', 'mower');
 							A.bell(true);
@@ -340,7 +337,7 @@ Game.order = function (kind) {
 			break;
 		}
 		case 'call': {
-			if (S.called || S.vehicles.some((v) => v.kind === 'sug' && !v.dead) || S.schedule.some((e) => e.kind === 'sug' && !e.done && e.t - S.time < 1)) { Game.toast('Sugbilen är redan på väg.'); return; }
+			if (S.called || S.vehicles.some((v) => v.kind === 'sug' && !v.dead)) { Game.toast('Sugbilen är redan på väg.'); return; }
 			if (hour > 20.5 || S.night) { Game.toast('Sugbilen kör inte på kvällen. Ring imorgon bitti.'); return; }
 			S.called = { t: S.time + PG.rand(0.8, 1.4) };
 			Game.toast(`Sugbilen är beställd och kommer ca ${PG.fmtTime(S.called.t)}.`, 'good', 'brunn');
@@ -472,7 +469,7 @@ Game.update = function (dt) {
 		S.flagFrac += Math.sign(d) * Math.min(Math.abs(d), dt * 0.28);
 	}
 	if (S.brunn >= 100) overflow();
-	if (S.dass > 70 && Math.random() < dt * (S.dass > 100 ? 4 : 1.5)) P.add('fly', W.dass.door.x, W.dass.door.z + PG.rand(-3, 3), 1.3, { life: 3 });
+	if (S.dass > 70 && Math.random() < dt * (S.dass > 100 ? 4 : 1.5)) { const [fx, fz] = W.dassSpot(0.3, PG.rand(-2, 2)); P.add('fly', fx, fz, 1.3, { life: 3 }); }
 	if (S.brunn > 85 && Math.random() < dt * 3) P.add('poop', W.brunn.x + PG.rand(-2, 2), W.brunn.z, 0.5, { up: 0.8, spread: 0.3, size: 0.08 });
 
 	// Morale
@@ -523,6 +520,10 @@ Game.update = function (dt) {
 		for (const e of due) if (S.time - e.t > 1.5) e.done = true;
 		const next = due.find((e) => !e.done);
 		if (next && spawn(next.kind)) next.done = true;
+		if (!S.called && S.brunn > SUG_AUTO && hour >= 7 && hour < 20.5 && !S.vehicles.some((v) => v.kind === 'sug' && !v.dead)) {
+			S.called = { t: S.time + PG.rand(0.3, 0.6) };
+			Game.toast(`Brunnen är över ${SUG_AUTO} % – sugbilen är på väg!`, 'warn', 'portal');
+		}
 		if (S.called && S.time >= S.called.t) {
 			if (spawn('sug')) S.called = null;
 			else S.called.t += 0.1;

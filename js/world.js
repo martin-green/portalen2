@@ -33,8 +33,8 @@
 		[134, 67.5], [126, 66], [121.5, 61], [121.5, 53], [124, 49],
 	];
 	W.footpaths = [
-		[[192, 81], [197, 92], [203, 103], [207, 110], [211, 112.5]],
-		[[211, 112.5], [213, 116], [222, 116]],
+		[[192, 81], [197, 92], [203, 103], [206, 108.5], [207.9, 111.6]],
+		[[207.9, 111.6], [210.8, 113.6], [217, 114.6], [224.4, 116.6]],
 		[[140, 53], [142, 46], [141, 36], [138, 29.5], [133, 28], [131, 25]],
 	];
 	// Sopbilens tur på gräsmattan när portalen står öppen.
@@ -47,16 +47,56 @@
 	W.portal = { x: 154.5, z: 132, half: 3.0 };
 	W.brunn = { x: 135.5, z: 50.5 };
 	W.flag = { x: 168, z: 69 };
-	// Bastun: grått plåttak med nock öst–väst (satellitbild 3 och 4), dörr mot sjön.
-	W.bastu = { x: 207, z: 116, w: 5.6, d: 5 };
-	W.jetty = { x0: 222, x1: 236, z: 116 };
-	W.dass = { x: 149.7, z: 37.75, w: 5, d: 8.9, door: { x: 145.6, z: 37.75 } };
+	// Bastu/: long side north-south, shed roof falling to the east, a covered porch with the doors in the north-east corner,
+	// open towards the lake. No jetty: you walk down to a little beach between some big stones and wade out.
+	// size is the model (6 m long, 4.2 m deep) before it is turned by rot; w and d are the footprint in the world.
+	// porch is where people go in and out, beach the water's edge, swim where they swim.
+	W.bastu = {
+		x: 207, z: 116, size: [6, 4.2], rot: Math.PI / 2, w: 4.2, d: 6,
+		porch: { x: 208, z: 114 }, beach: { x: 224.4, z: 116.6 }, swim: { x: 228.6, z: 116.6 },
+	};
+	// Toalett/ and satellitbild 4: small red house with the ridge north-south, two toilet doors on the north gable.
+	// door is where people stand to go in, out the outward direction of that wall.
+	W.dass = { x: 150.5, z: 38, w: 4, d: 5, door: { x: 150.5, z: 34.3 }, out: [0, -1] };
+	// Solur/: armillary sundial on a big flat boulder on the lawn between Ladan and Storstugan (satellitbild 4).
+	W.solur = { x: 155.6, z: 79.3, w: 2.8, d: 1.4, rot: -0.25 };
 	W.vedbod = { x: 127, z: 21.5, w: 6, d: 13 };
 	W.chopBlock = { x: 132.2, z: 22.5 };
-	W.bins = { x: 159.8, z: 136.5 };
+	// Parkering/: the bins stand in a row along the fence just east of the portal, outside it.
+	W.bins = { x: 160, z: 133.7 };
+	// Parkering/ and satellitbild 1: outside the portal the gravel widens to a car park and turning place around an island
+	// shaped like a drop, round to the north and pointed to the south, with a street lamp, a pine, a birch and mossy stones.
+	// Cars drive on both sides of it. From the north end of the east side a forest track with a yellow barrier goes down
+	// to the sauna. cars: x, z, heading (radians, 0 = nose east), kind, color. stones: x, z, radius, height scale.
+	W.parking = {
+		area: [
+			[147, 134], [152, 133], [160, 132.8], [168, 132.6], [174, 132.4], [176.2, 130.8], [178.8, 132.6], [179.2, 137.8],
+			[176.4, 140.5], [176.4, 147], [173.6, 152.5], [168, 156.5], [163.5, 161.5], [158.2, 161.5], [153.5, 154],
+			[149, 143], [146.5, 137.5],
+		],
+		island: (() => {
+			const pts = [];
+			for (let i = 0; i <= 10; i++) { const a = -(i / 10) * Math.PI; pts.push([166 + 2.4 * Math.cos(a), 139.5 + 2.4 * Math.sin(a)]); }
+			return pts.concat([[163.8, 142.5], [165, 147], [166.8, 152], [167.9, 147], [168.6, 142.5]]);
+		})(),
+		lamp: [166.9, 140.9],
+		trees: [[166.2, 145.6, 6], [165.1, 141.7, 8]],
+		stones: [[167.5, 142.3, 0.55, 0.9], [165.3, 143.9, 1.2, 0.3], [165.9, 148.6, 0.5, 0.6], [174.4, 129.6, 1.25, 0.75], [177.8, 133.9, 0.8, 0.4]],
+		cars: [
+			[161.2, 139.6, 0, 'estate', '#7d6a55'], [174.5, 141.5, Math.PI / 2, 'suv', '#b9bcbf'],
+			[174.5, 146.6, Math.PI / 2, 'estate', '#6d7378'], [177.2, 136.6, Math.PI / 2 + 0.2, 'van', '#e6e4dc'],
+		],
+		track: [[174.5, 133.4], [178.4, 130.9], [186, 126.6], [194.5, 121.6], [200, 118.4], [202.6, 117]],
+		barrier: { x: 177.9, z: 131.2, heading: -0.57 },
+		// Centre line of the turn round the island, from the bins by the portal and back out to the road (actors.js).
+		loop: [
+			[155.6, 134.8], [157.2, 134.5], [160, 134.5], [163, 134.5], [167, 134.6], [170.4, 135.6], [172.2, 138.2],
+			[172.4, 142], [172.2, 146.5], [171, 150.5], [168.4, 154.2], [164.8, 157.6], [162.2, 160.8], [161, 165], [163, 195],
+		],
+	};
 	W.canoeRack = { x: 230.5, z: 63 };
 	W.mowerHome = { x: 156, z: 39.5 };
-	W.lamps = [[158.6, 130.6], [150.5, 67], [211.5, 111.5]];
+	W.lamps = [[158.6, 130.6], [150.5, 67], [202.5, 110], [W.parking.lamp[0], W.parking.lamp[1], 'street']];
 	// Stenmurar norr om garaget, på båda sidor om vägen (syns tydligt i satellitbild 1).
 	W.stoneWalls = [
 		[[102.4, 118.8], [110.8, 116], [118, 114.4], [128, 113.6], [136, 112], [145.6, 110]],
@@ -64,63 +104,111 @@
 	];
 	W.lawnTrees = [[185, 76, 0], [118, 97, 8], [104, 95, 9], [92, 87, 6], [70, 70, 8], [189, 50, 9]];
 
-	// cx, cz, w (x), d (z), wall height, ridge height, ridge axis, wall, roof. Names from hsandkarta.png, looks from photos.
-	// Optional: parts (several volumes; shed: true gives a lean-to roof falling to the south), walls (per side: door, doors,
-	// windows, winTop, recess), chimneys [x, z, color, size], tiles, plinth, rot (radians, turns the house around its center),
+	// cx, cz, w (x), d (z), wall height, ridge height, ridge axis, wall, roof. Names from hsandkarta.png, footprints from the
+	// satellite images, looks from the photos in references/<house>.
+	// Optional: parts (several volumes; shed: true gives a lean-to roof falling to the south; hw/hr default to the house's),
+	// oneRoof (one gable roof over all parts, for houses with an indented corner), bay (meters of open shed at the north end,
+	// under the same roof), walls (per side: door, doors, windows, winTop, recess, recessC, lowDoor, plinthH, noWindows),
+	// chimneys [x, z, color, size, extra height], tiles or metal (roof look), barge (gable board color), plinth, plinthH,
+	// paving [[x0, z0, x1, z1]] (flagstones, house-local), rot (radians, turns the house around its center),
 	// door (where people go in and out). type and info are shown in the detail view when the house is clicked.
 	W.buildings = [
 		{
-			id: 'ladan', name: 'Ladan', cx: 139, cz: 59, w: 21, d: 11, hw: 3.2, hr: 6.6, ridge: 'x', wall: '#8e2b1f', roof: '#b4532f', tiles: true,
-			// Brick chimney on the ridge, white chimney on the south roof slope in the south-west corner (ladan.webp).
-			chimneys: [[1.5, 0, '#8a3a2a'], [-9.4, 4.2, '#e8e4da', 0.32, 1.2]],
-			walls: { s: { door: 10.5, doorC: '#ebe6da', windows: [{ u: 2.8 }, { u: 5.5 }, { u: 15.5 }, { u: 18.2 }] }, e: { windows: [{ u: 3.2 }, { u: 6.6 }] } },
+			// Ladan/: open porch in the west part of the south side under a lowered roof, flagstone patio in front of it,
+			// front door with a dormer above on the north side, outside stairs to a loft balcony on the east gable.
+			id: 'ladan', name: 'Ladan', cx: 139, cz: 59, w: 21, d: 10, hw: 3.1, hr: 6.9, ridge: 'x', wall: '#8e2b1f', roof: '#b4532f', tiles: true,
+			plinth: '#a19d93', plinthH: 0.4,
+			door: { x: 135.25, z: 65.6 },
+			chimneys: [[1.0, 0, '#8a3a2a', 0.36], [-9.5, 2.6, '#e8e4da', 0.42, 0.7]],
+			walls: {
+				s: { door: 6.75, doorW: 0.95, doorC: '#cfd2cd', recess: [3.5, 10], recessC: '#d9dcd8', windows: [{ u: 1.8, w: 1.2 }, { u: 8.6, w: 0.9 }, { u: 15.4, w: 1.3 }] },
+				n: { door: 14.1, doorW: 0.9, doorC: '#e8e4da', windows: [{ u: 5.5, w: 1.2 }, { u: 12.1, w: 1.0 }, { u: 15.6, w: 1.0 }, { u: 18.7, w: 1.2 }] },
+				e: { windows: [{ u: 2.5, w: 1.2 }, { u: 7.5, w: 1.2 }] },
+				w: { windows: [{ u: 4.0, w: 1.1 }] },
+			},
+			paving: [[-8.6, 6.1, 1.0, 8.4]],
 			type: 'Sovhus',
-			info: 'Den långa röda ladan med tegeltak mitt på lägergården. Mitt på södersidan finns en inglasad veranda med egen gavel, och på östra gaveln går en yttertrappa upp till loftet. Trekammarbrunnen ligger strax norr om ladan, och sugbilen ställer sig på vägen väster om den när brunnen ska tömmas. Det här var ladan där kossorna var.',
+			info: 'Den långa röda ladan med tegeltak mitt på lägergården. I västra delen av södersidan finns en öppen veranda med vita stolpar under ett nedsläppt tak, och framför den en stenlagd uteplats. På norrsidan sitter en takkupa ovanför ytterdörren, och på östra gaveln går en yttertrappa upp till en balkong vid loftet. Trekammarbrunnen ligger strax norr om ladan, och sugbilen ställer sig på vägen väster om den när brunnen ska tömmas. Det här var ladan där kossorna var.',
 		},
 		{
-			id: 'verktyg', name: 'Verktygsboden', cx: 131.9, cz: 38.2, w: 11, d: 10, hw: 3.4, hr: 6.2, ridge: 'x', wall: '#8e2b1f', roof: '#2d2d33', chimney: true,
+			// Verktygsboden/: rough red boards, black corrugated metal roof, door with metal steps on the east gable,
+			// two small windows on the south side and a woodshed under its own little roof on the north side.
+			id: 'verktyg', name: 'Verktygsboden', cx: 132.5, cz: 38.6, w: 8.2, d: 5.6, hw: 2.5, hr: 4.4, ridge: 'x', wall: '#8a2c20', roof: '#3d4044', metal: true,
+			plinth: '#8f8c84', plinthH: 0.25,
+			walls: {
+				e: { door: 2.8, doorW: 0.9, doorH: 2.0, doorC: '#d9dcd9', noWindows: true },
+				s: { door: false, winTop: 0.5, windows: [{ u: 1.3, w: 0.45 }, { u: 2.3, w: 0.45 }] },
+				n: { noWindows: true },
+				w: { noWindows: true },
+			},
 			type: 'Förråd',
-			info: 'Röd bod med svart tak mellan vedboden och ladan. Här förvaras verktygen.',
+			info: 'Röd bod av grova brädor med svart plåttak, mellan vedboden och ladan. Dörren sitter på östra gaveln, med en liten trappa av metall. På norrsidan finns ett vedskjul under ett eget litet tak. Här förvaras verktygen.',
 		},
 		{
-			id: 'lillstugan', name: 'Lillstugan', cx: 172, cz: 48.5, w: 12, d: 8, hw: 3.0, hr: 5.2, ridge: 'x', wall: '#8e2b1f', roof: '#b4532f', tiles: true,
-			plinth: '#e6e2d8', plinthH: 0.65, chimneys: [[0.8, 0, '#55524c', 0.22]],
-			walls: { s: { door: 9.8, doorW: 0.95, doorC: '#a7835a', recess: [8.3, 12], windows: [{ u: 3.4, w: 0.8 }, { u: 6.2, w: 1.6 }] } },
+			// Lillstugan/: dark tiles, white rendered plinth, entrance in an indented corner porch (south-east) with a railing
+			// and wide steps. The ground falls to the west, where a black cellar door sits in the white stone foundation.
+			id: 'lillstugan', name: 'Lillstugan', cx: 172, cz: 48.5, w: 11, d: 7.4, hw: 3.2, hr: 5.4, ridge: 'x', wall: '#8e2b1f', roof: '#4a3a33', tiles: true,
+			plinth: '#e6e2d8', plinthH: 0.7, oneRoof: true, chimneys: [[-0.8, 0, '#6b6b68', 0.18]],
+			door: { x: 175.6, z: 53.0 },
+			parts: [
+				{
+					dx: 0, dz: -0.95, w: 11, d: 5.5,
+					walls: {
+						n: { windows: [{ u: 1.4, w: 0.6 }, { u: 2.9, w: 0.9 }, { u: 5.0, w: 1.6 }] },
+						s: { door: 9.1, doorW: 0.9, doorC: '#9a7650', noWindows: true },
+						e: { noWindows: true },
+						w: { plinthH: 1.5, windows: [{ u: 2.0, w: 0.8 }], lowDoor: { u: 2.9, w: 0.75, h: 1.4, c: '#232323' } },
+					},
+				},
+				{
+					dx: -1.55, dz: 2.75, w: 7.9, d: 1.9,
+					walls: { s: { windows: [{ u: 3.6, w: 0.7 }, { u: 5.6, w: 1.5 }] }, e: { noWindows: true }, n: { noWindows: true }, w: { plinthH: 1.5, noWindows: true } },
+				},
+			],
 			type: 'Sovhus',
-			info: 'Liten röd stuga med tegeltak och vit sockel i norra delen av gården. Entrén är indragen i husets sydöstra hörn och nås via en trätrappa. Huset byggdes på grunden av den gamla lillstugan som förstördes i en brand.',
+			info: 'Liten röd stuga med mörkt tegeltak och vit sockel i norra delen av gården. Entrén ligger på en indragen veranda med räcke i husets sydöstra hörn och nås via en bred trätrappa. Marken sluttar mot väster, där en svart källardörr sitter i den vitkalkade stenfoten. Huset byggdes på grunden av den gamla lillstugan som förstördes i en brand.',
 		},
 		{
-			id: 'kanot', name: 'Kanotförrådet', cx: 220, cz: 62, w: 11.5, d: 16, hw: 3.4, hr: 6.6, ridge: 'z', wall: '#8e2b1f', roof: '#6b3326', noWindows: true,
-			walls: { s: { door: 5.75, doorW: 3.4, doorH: 2.8, doorC: '#7a2318' } },
+			// Kanothuset/: weathered red walls, mossy tiles, white barge boards. Two pairs of wide doors on the east side
+			// (towards the lake and the canoe rack); the north end is an open shed with canoes behind site fencing.
+			id: 'kanot', name: 'Kanotförrådet', cx: 220, cz: 62, w: 11, d: 15.4, hw: 2.9, hr: 6.0, ridge: 'z', wall: '#8a2e22', roof: '#6f5a4b', tiles: true,
+			plinth: '#9a968c', plinthH: 0.25, noWindows: true, bay: 4.2,
+			walls: {
+				e: { doors: [{ u: 3.0, w: 3.2, h: 2.5 }, { u: 7.6, w: 3.2, h: 2.5 }], doorC: '#7e2a1f' },
+				s: { door: false },
+			},
 			type: 'Förråd',
-			info: 'Stort förråd nere vid stranden av Stora Härsjön, med en bred port på gaveln. Kanoterna ligger på stället utanför.',
+			info: 'Kanotförrådet står nere vid Stora Härsjön, med mossigt tegeltak och vita vindskivor. På östra långsidan finns två par breda portar, och längst i norr är huset öppet som ett skjul där kanoterna ligger bakom byggstängsel. Några kanoter ligger också uppochnedvända på marken vid södra gaveln och på stället utanför.',
 		},
 		{
-			// Satellitbild 4: huvudkropp med nock öst–väst, tvärgavel mot gräsmattan i nordväst (nock nord–syd, samma nockhöjd)
-			// och en lägre tillbyggnad med pulpettak mitt på södersidan. Altan med räcke öster om tvärgaveln, stenläggning väster om den.
-			id: 'storstugan', name: 'Storstugan', cx: 165.2, cz: 100, w: 14.4, d: 7.6, hw: 4.3, hr: 8.2, ridge: 'x', wall: '#8e2b1f', roof: '#5a2e24', tiles: true,
-			door: { x: 165.4, z: 95.1 },
+			// Storstugan/ and satellitbild 4: main body with the ridge east-west, a lower cross gable to the north-west and a
+			// low addition with its own gable roof on the south side. Double doors and deck on the north side, a ramp along
+			// the cross gable down to the flagstones, a spiral staircase to a balcony on the east gable.
+			id: 'storstugan', name: 'Storstugan', cx: 165.2, cz: 100, w: 14.4, d: 7.6, hw: 4.3, hr: 8.2, ridge: 'x', wall: '#8e2b1f', roof: '#45393a', tiles: true,
+			plinth: '#d6d2c8', plinthH: 0.35,
+			door: { x: 166.4, z: 95.2 },
+			paving: [[-10.5, -8.9, -7.3, -5.0], [-7.3, -6.0, -6.6, -5.0]],
 			parts: [
 				{
 					dx: 0, dz: 0, w: 14.4, d: 7.6, hw: 4.3, hr: 8.2, ridge: 'x',
 					walls: {
-						n: { door: 6.8, winTop: 2.0, windows: [{ u: 2.2 }, { u: 4.4 }] },
-						s: { door: false, winTop: 2.0, windows: [{ u: 2.0 }, { u: 12.4 }] },
-						e: { winTop: 2.0, windows: [{ u: 2.2 }, { u: 5.4 }] },
-						w: { winTop: 2.0, windows: [{ u: 2.4 }, { u: 5.2 }] },
+						n: { doors: [{ u: 6.0, w: 1.7, h: 2.1 }], doorC: '#c49a62', winTop: 2.2, windows: [{ u: 2.8, w: 1.0 }] },
+						s: { door: false, winTop: 2.2, windows: [{ u: 2.2 }, { u: 13.0 }] },
+						e: { winTop: 2.2, windows: [{ u: 3.8 }] },
+						w: { winTop: 2.2, windows: [{ u: 3.9, w: 1.1 }] },
 					},
 				},
 				{
-					dx: -4.0, dz: -3.25, w: 5.2, d: 5.5, hw: 4.3, hr: 8.15, ridge: 'z',
-					walls: { n: { door: false, winTop: 2.0, windows: [{ u: 2.6 }] }, w: { winTop: 2.0, windows: [{ u: 2.4 }] }, e: { winTop: 2.0, windows: [{ u: 1.5 }] }, s: { noWindows: true } },
+					dx: -4.0, dz: -3.25, w: 5.2, d: 5.5, hw: 4.3, hr: 7.0, ridge: 'z',
+					walls: { n: { door: false, winTop: 2.2, windows: [{ u: 2.6 }] }, w: { noWindows: true }, e: { door: 4.4, doorW: 0.9, doorC: '#ece9e2', noWindows: true }, s: { noWindows: true } },
 				},
 				{
-					dx: 2.35, dz: 4.9, w: 6.7, d: 2.2, hw: 2.6, hr: 3.5, shed: true,
-					walls: { s: { windows: [{ u: 1.6 }, { u: 5.1 }] }, e: { door: 1.1, doorW: 0.9 }, w: { noWindows: true }, n: { noWindows: true } },
+					dx: 1.0, dz: 5.1, w: 6.4, d: 2.6, hw: 2.6, hr: 3.7, ridge: 'z',
+					walls: { s: { noWindows: true }, e: { windows: [{ u: 1.3, w: 0.6 }] }, w: { windows: [{ u: 1.3, w: 0.6 }] }, n: { noWindows: true } },
 				},
 			],
 			type: 'Sovhus',
-			info: 'Den största stugan, i ett och ett halvt plan. Huvudbyggnaden har nocken i öst–västlig riktning och en hög tvärgavel mot gräsmattan i nordväst. Entrén ligger på norrsidan vid altanen med räcke, och en lägre tillbyggnad med pulpettak sitter mitt på södersidan. Huset är flyttat i bitar från ett hus i Lindome. Den gamla Storstugan i stockvirke är riven.',
+			info: 'Den största stugan, i ett och ett halvt plan, med mörkt tegeltak. Huvudbyggnaden har nocken i öst–västlig riktning och en lägre tvärgavel mot gräsmattan i nordväst. Huvudentrén med dubbeldörrar ligger på norrsidan vid altanen, som har räcke och en ramp ner mot stenläggningen. På östra gaveln går en spiraltrappa upp till en balkong på övervåningen, och mitt på södersidan sitter en låg tillbyggnad med eget sadeltak. Huset är flyttat i bitar från ett hus i Lindome. Den gamla Storstugan i stockvirke är riven.',
 		},
 		{
 			// Satellitbild 1 och 4: rött tegeltak med nock nord–syd, något vridet. Portarna mot vägen i öster.
@@ -134,11 +222,6 @@
 			type: 'Garage',
 			info: 'Rött garage med tegeltak vid vägen precis innanför portalen. Huset står lite snett mot vägen, med de breda portarna åt öster. Norr om garaget går en stenmur, och på andra sidan vägen fortsätter muren fram mot Storstugan.',
 		},
-		{
-			id: 'garageboden', name: 'Garageboden', cx: 140.5, cz: 116.3, w: 7, d: 5.5, hw: 2.6, hr: 4.2, ridge: 'x', wall: '#7a3a24', roof: '#2e2e30',
-			type: 'Förråd',
-			info: 'Liten bod med svart tak norr om garaget, mellan garaget och stenmuren.',
-		},
 	];
 	W.sleepHouses = ['ladan', 'lillstugan', 'storstugan'];
 
@@ -149,12 +232,18 @@
 			info: 'Den långa vedboden med vitt tak längst norrut på gården. Utanför står huggkubben där funktionärerna hugger ved. Veden körs med skottkärra hela vägen ner till bastun.',
 		},
 		{
-			id: 'dass', name: 'Utedasset', type: 'Dass', size: [5, 8.9], height: 3.3, ridge: 'z', task: 'dass',
-			info: 'Brunt utedass med tre dörrar mot väster, alla med hjärta. När tunnan är full bär en funktionär den till trekammarbrunnen.',
+			id: 'dass', name: 'Utedasset', type: 'Dass', size: [4, 5], height: 3.6, ridge: 'z', task: 'dass',
+			info: 'Litet rött dass med tegeltak. På norra gaveln sitter två toalettdörrar med röda hjärtan, och en tredje dörr finns på västra långsidan. När tunnan är full bär en funktionär den till trekammarbrunnen.',
 		},
 		{
-			id: 'bastu', name: 'Bastun', type: 'Bastu', size: [5.6, 5], height: 3.9, ridge: 'x', task: 'bastu',
-			info: 'Vedeldad bastu nere vid Stora Härsjön, med grått plåttak och dörren mot sjön. Bryggan för kvällsdoppet ligger alldeles intill. Bastun ska vara minst 65° till kvällsdoppet kl 21.',
+			id: 'bastu', name: 'Bastun', type: 'Bastu', size: W.bastu.size, rot: W.bastu.rot, height: 2.95, task: 'bastu',
+			// The porch is the cut-out corner (objects.js makeBastu), before the turn.
+			parts: [{ dx: 1, dz: 0, w: 4, d: 4.2 }, { dx: -2, dz: 1.15, w: 2, d: 1.9 }],
+			info: 'Vedeldad bastu nere vid Stora Härsjön, i svartbrun panel med mintgröna dörrar och ett lågt, mossigt pulpettak. I nordöstra hörnet är väggarna indragna till en liten uteplats under tak, öppen mot sjön, med trätrall, en vit stolpe, en stock att sitta på, livboj och klädkrokar. Taket lutar ner mot sjön, och skorstenen av rostfritt stål kommer ut genom södra gaveln. Det finns ingen brygga: till kvällsdoppet går man ner till en liten sandstrand mellan några stora stenar och vadar ut. Bastun ska vara minst 65° till kvällsdoppet kl 21.',
+		},
+		{
+			id: 'solur', name: 'Soluret', type: 'Solur', size: [W.solur.w, W.solur.d], height: 1.3, rot: W.solur.rot,
+			info: 'Ett armillarsolur i svart järn och koppar på ett stort, lavklätt flyttblock mitt på gräsmattan mellan ladan och Storstugan. Pilen pekar mot himmelens nordpol, och pilens skugga på kopparbandet visar soltiden.',
 		},
 	];
 
@@ -172,8 +261,11 @@
 			return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
 		});
 	}
+	// Flagstone areas next to the houses, in world coordinates (no grass grows there).
+	W.pavings = [];
 	for (const b of W.buildings) {
 		b.rects = partRects(b);
+		for (const [x0, z0, x1, z1] of b.paving || []) W.pavings.push([b.cx + x0, b.cz + z0, b.cx + x1, b.cz + z1]);
 		b.bounds = {
 			x0: Math.min(...b.rects.map((r) => r.x0)), x1: Math.max(...b.rects.map((r) => r.x1)),
 			z0: Math.min(...b.rects.map((r) => r.z0)), z1: Math.max(...b.rects.map((r) => r.z1)),
@@ -193,6 +285,8 @@
 
 	W.inLawn = (x, z) => PG.pointInPoly(x, z, W.lawn);
 	W.inLake = (x, z) => PG.pointInPoly(x, z, W.lake);
+	W.onParking = (x, z) => PG.pointInPoly(x, z, W.parking.area) && !PG.pointInPoly(x, z, W.parking.island);
+	W.trackDist = (x, z) => PG.distToPolyline(x, z, W.parking.track);
 	W.inWater = (x, z) => W.waters.some((p) => PG.pointInPoly(x, z, p));
 	W.waterDist = (x, z) => Math.min(...W.waters.map((p) => PG.distToPolyEdge(x, z, p)));
 	W.wallDist = (x, z) => Math.min(...W.stoneWalls.map((p) => PG.distToPolyline(x, z, p)));
@@ -211,7 +305,14 @@
 		if (inRect(x, z, W.bastu.x, W.bastu.z, W.bastu.w, W.bastu.d, m)) return true;
 		if (inRect(x, z, W.vedbod.x, W.vedbod.z, W.vedbod.w, W.vedbod.d, m)) return true;
 		if (inRect(x, z, W.dass.x, W.dass.z, W.dass.w, W.dass.d, m)) return true;
+		if (inRect(x, z, W.solur.x, W.solur.z, W.solur.w, W.solur.d + 0.4, m)) return true;
 		return false;
+	};
+	W.onPaving = (x, z, m) => W.pavings.some((r) => x > r[0] - (m || 0) && x < r[2] + (m || 0) && z > r[1] - (m || 0) && z < r[3] + (m || 0));
+	// A spot just outside the dass door; s spreads people along the wall.
+	W.dassSpot = function (dist, s) {
+		const D = W.dass, o = D.out;
+		return [D.door.x + o[0] * dist - o[1] * (s || 0), D.door.z + o[1] * dist + o[0] * (s || 0)];
 	};
 
 	// ---------- Trees ----------
@@ -231,6 +332,7 @@
 				if (W.inLawn(x, z)) continue;
 				if (lawnEdge < 2.5 && rnd() < 0.7) continue;
 				if (W.roadDist(x, z) < 4.5) continue;
+				if (PG.pointInPoly(x, z, W.parking.area) || PG.distToPolyEdge(x, z, W.parking.area) < 2 || W.trackDist(x, z) < 3.2) continue;
 				let onPath = false;
 				for (const p of W.footpaths) if (PG.distToPolyline(x, z, p) < 2.6) onPath = true;
 				if (onPath) continue;
@@ -238,7 +340,7 @@
 				if (near(x, z, W.bastu.x, W.bastu.z, 8) || near(x, z, W.portal.x, W.portal.z, 7) || near(x, z, W.bins.x, W.bins.z, 4)) continue;
 				if (near(x, z, W.brunn.x, W.brunn.z, 6) || near(x, z, W.chopBlock.x, W.chopBlock.z, 5)) continue;
 				if (near(x, z, W.canoeRack.x, W.canoeRack.z, 5.5)) continue;
-				// Shore line clearing by the sauna and the jetty.
+				// Open slope from the sauna down to the beach.
 				if (x > 200 && x < 232 && z > 106 && z < 126) continue;
 				let v;
 				const r = rnd();
@@ -249,6 +351,7 @@
 			}
 		}
 		for (const t of W.lawnTrees) W.trees.push({ x: t[0], z: t[1], v: t[2], s: 1.05 });
+		for (const t of W.parking.trees) W.trees.push({ x: t[0], z: t[1], v: t[2], s: 0.95 });
 	};
 
 	// ---------- Navigation grid ----------
@@ -262,9 +365,9 @@
 			for (let i = 0; i < NAV.gw; i++) {
 				const x = (i + 0.5) * C, z = (j + 0.5) * C;
 				let k = 3;
-				if (W.inLake(x, z) && !(z > 114.5 && z < 117.5 && x < W.jetty.x1)) k = 0;
+				if (W.inLake(x, z)) k = 0;
 				else if (W.inBuilding(x, z, 0.6) || W.inStructure(x, z, 0.3)) k = 0;
-				else if (W.roadDist(x, z) < 2.6) k = 1;
+				else if (W.roadDist(x, z) < 2.6 || W.onParking(x, z) || W.trackDist(x, z) < 1.6) k = 1;
 				else {
 					let fp = false;
 					for (const p of W.footpaths) if (PG.distToPolyline(x, z, p) < 1.4) fp = true;
@@ -284,18 +387,20 @@
 	};
 
 	// opt.cart: wheelbarrow – forest is blocked and tall grass is expensive.
+	// Grass close to the stuck limit counts as tall too, since it keeps growing during the trip.
+	const CART_TALL = 60;
+	function cartGrassCost(x, z) {
+		const L = PG.Ground ? PG.Ground.grassAt(x, z) : 0;
+		return L > PG.Ground.CART_LIMIT - 0.1 ? CART_TALL : 1 + L * 1.2;
+	}
 	function cellCost(idx, x, z, opt) {
 		const k = NAV.kind[idx];
 		if (k === 0) return -1;
-		if (k === 1) return 1;
-		if (k === 2) {
-			if (opt && opt.cart) {
-				const L = PG.Ground ? PG.Ground.grassAt(x, z) : 0;
-				return L > PG.Ground.CART_LIMIT ? 40 : 1.1 + L * 0.5;
-			}
-			return 1.2;
-		}
-		return opt && opt.cart ? -1 : 2.6;
+		const cart = opt && opt.cart;
+		if (k === 3) return cart ? -1 : 2.6;
+		// Path cells can still overlap lawn cells with grass near the path edges.
+		if (cart) return cartGrassCost(x, z);
+		return k === 1 ? 1 : 1.2;
 	}
 
 	function nearestOpen(i, j, opt) {
@@ -339,8 +444,11 @@
 				const cc = cellCost(nidx, (ni + 0.5) * C, (nj + 0.5) * C, opt);
 				if (cc < 0) continue;
 				if (d[2] > 1) {
-					if (cellCost(cj * gw + ni, (ni + 0.5) * C, (cj + 0.5) * C, opt) < 0) continue;
-					if (cellCost(nj * gw + ci, (ci + 0.5) * C, (nj + 0.5) * C, opt) < 0) continue;
+					// No corner cutting past blocked cells (or past tall grass for the wheelbarrow).
+					const ca = cellCost(cj * gw + ni, (ni + 0.5) * C, (cj + 0.5) * C, opt);
+					const cb = cellCost(nj * gw + ci, (ci + 0.5) * C, (nj + 0.5) * C, opt);
+					if (ca < 0 || cb < 0) continue;
+					if (opt && opt.cart && cc < CART_TALL && (ca >= CART_TALL || cb >= CART_TALL)) continue;
 				}
 				const ng = g[cur] + cc * d[2] * C;
 				if (ng < g[nidx]) {
@@ -363,7 +471,8 @@
 
 	function losOk(a, b, maxCost, opt) {
 		const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-		const n = Math.ceil(d / (C * 0.5));
+		// The wheelbarrow gets stuck on any tall cell it touches, so sample its lines densely.
+		const n = Math.ceil(d / (C * (opt && opt.cart ? 0.1 : 0.5)));
 		for (let s = 1; s < n; s++) {
 			const x = a[0] + ((b[0] - a[0]) * s) / n, z = a[1] + ((b[1] - a[1]) * s) / n;
 			const i = Math.floor(x / C), j = Math.floor(z / C);
@@ -386,7 +495,8 @@
 				return Math.max(1.3, cellCost(jj * NAV.gw + ii, p[0], p[1], opt));
 			};
 			while (j > i + 1) {
-				const maxCost = Math.max(costAt(pts[i]), costAt(pts[j]));
+				// Wheelbarrow: shortcuts may cross any grass it can push through, never tall grass.
+				const maxCost = opt && opt.cart ? CART_TALL - 1 : Math.max(costAt(pts[i]), costAt(pts[j]));
 				if (losOk(pts[i], pts[j], maxCost, opt)) break;
 				j--;
 			}
